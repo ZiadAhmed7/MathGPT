@@ -1,0 +1,13 @@
+# MathGPT UI — build once, then run via Python
+
+cd UI
+npm install
+npm run build
+cd ..
+
+# From project root (with .venv activated):
+python run_ui.py
+
+# Camera tips:
+# - Enable "Show debug steps" in Results, then use "Preview camera preprocessing" after snapping a photo.
+# - Camera images are letterboxed to 500x300 (same as the draw board) before recognition.

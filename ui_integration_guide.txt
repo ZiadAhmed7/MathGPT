@@ -1,0 +1,110 @@
+============================================================
+           MATHGPT - UI TEAM INTEGRATION GUIDE
+============================================================
+
+Hello UI Team! 
+Instead of sending you gigabytes of datasets and complex PyTorch environments, we have wrapped the core MathGPT intelligence engine into a lightweight API. 
+
+This means you can build the entire UI using whatever frontend stack you prefer (React, Next.js, Vue, vanilla HTML/JS, etc.) and simply communicate with the backend via a standard HTTP REST API.
+
+------------------------------------------------------------
+1. ACCESSING THE BACKEND SERVER (REMOTE WORKFLOW)
+------------------------------------------------------------
+The backend developer will host the FastAPI server and expose it securely to the internet. You do not need to install Python, PyTorch, or download massive datasets!
+
+* The backend developer will run the server locally on port 8000 and share a secure, public HTTPS tunnel URL with you (using a utility like LocalTunnel or Ngrok):
+  > URL Format: https://<your-custom-tunnel-subdomain>.loca.lt/predict
+
+* Update your API calls to point directly to this public HTTPS tunnel link.
+
+(The backend developer simply runs `python app.py` and starts their secure tunnel to keep this active for you).
+
+------------------------------------------------------------
+2. API ENDPOINTS
+------------------------------------------------------------
+
+[ GET / ]
+Use this endpoint to verify the server is running.
+URL: http://localhost:8000/
+Response:
+{
+    "message": "MathGPT API is running. Send a POST request to /predict with an image."
+}
+
+[ POST /predict ]
+This is the core intelligence endpoint. It accepts an image upload and returns the full pipeline output.
+URL: http://localhost:8000/predict
+Content-Type: multipart/form-data
+Body: Form data containing a file parameter named `file`.
+
+Example Request (Using JavaScript/Fetch):
+```javascript
+const formData = new FormData();
+// Assume `imageBlob` is the exported canvas drawing or uploaded file
+formData.append("file", imageBlob, "equation.png");
+
+const response = await fetch("http://localhost:8000/predict", {
+    method: "POST",
+    body: formData
+});
+
+const result = await response.json();
+console.log(result);
+```
+
+Example Response (JSON):
+```json
+{
+    "status": "success",
+    "recognized_expression": "2x43=7",
+    "solution": "x = \\frac{7}{86}",
+    "explanation": "To understand how to find the value of 'x' in your equation, let's follow these easy and clear instructions...",
+    "symbols": [
+        {"symbol": "2", "box": [31, 28, 21, 32]},
+        {"symbol": "letter_x", "box": [91, 37, 20, 23]},
+        {"symbol": "4", "box": [152, 35, 22, 20]},
+        {"symbol": "3", "box": [212, 28, 21, 32]},
+        {"symbol": "equals", "box": [272, 38, 22, 14]},
+        {"symbol": "7", "box": [332, 28, 21, 32]}
+    ]
+}
+```
+
+If an error occurs, the server will return:
+```json
+{
+    "status": "error",
+    "recognized_expression": "",
+    "solution": "",
+    "explanation": "",
+    "symbols": [],
+    "error": "Detailed error message here."
+}
+```
+
+------------------------------------------------------------
+3. UI DEVELOPMENT ROADMAP & IDEAS
+------------------------------------------------------------
+
+The backend is fully decoupled. We recommend building the following features:
+
+1. Interactive Drawing Canvas:
+   - Allow users to write equations with their mouse/stylus.
+   - Include tools like Undo, Clear, and customizable stroke widths.
+   - When the user clicks "Solve", export the canvas to a blob/file and POST it to `/predict`.
+
+2. File Upload / Camera Input:
+   - Add a drag-and-drop zone or a file picker for users to upload photos of math homework.
+
+3. Interactive Symbol Highlighting (Wow Factor!):
+   - Using the coordinates provided in the `symbols` array (`[x, y, w, h]`), draw semi-transparent colored bounding boxes directly over the user's uploaded image.
+   - Display a sleek tooltip when the user hovers over a box, showing what character the AI recognized (e.g., `letter_x`, `equals`, `2`).
+
+4. Beautiful Math Rendering:
+   - Do not display the `solution` or `recognized_expression` as plain text. Use a library like KaTeX or MathJax to render them beautifully.
+
+5. Dynamic Explanations:
+   - The `explanation` is formatted in Markdown. Render it cleanly with `react-markdown`.
+   - Consider adding a smooth fade-in or typing animation when revealing the explanation to give the platform a premium AI feel.
+
+Good luck, and feel free to reach out if you need modifications to the API structure!

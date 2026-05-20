@@ -1,0 +1,14 @@
+# Image processing 
+Pillow>=9.0.0
+opencv-python>=4.7.0
+numpy>=1.24.0
+
+# Install required package
+idx2numpy # python -m pip install idx2numpy
+
+# To empty dataset directory before running the script 
+# Remove-Item -Recurse -Force G:\MathGPT - 2nd\dataset\processed\train
+# Remove-Item -Recurse -Force G:\MathGPT - 2nd\dataset\processed\val
+# Remove-Item -Recurse -Force G:\MathGPT - 2nd\dataset\processed\test
+
+# run only operators : python src/prepare_dataset.py --operators-only
