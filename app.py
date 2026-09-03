@@ -4,6 +4,21 @@ from fastapi.responses import JSONResponse
 import cv2
 import numpy as np
 import gradio as gr
+
+try:
+    import spaces
+except ImportError:
+    class DummySpaces:
+        def GPU(self, func=None, **kwargs):
+            if func is None:
+                return lambda f: f
+            return func
+    spaces = DummySpaces()
+
+@spaces.GPU
+def dummy_gpu_function():
+    pass
+
 from src.pipeline.run_pipeline import run_pipeline
 
 app = FastAPI(
