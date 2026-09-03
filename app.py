@@ -7,6 +7,10 @@ import gradio as gr
 import spaces
 from src.pipeline.run_pipeline import run_pipeline
 
+@spaces.GPU
+def dummy_gpu_trigger():
+    return "GPU Trick!"
+
 app = FastAPI(
     title="MathGPT Backend API",
     description="Backend API for processing mathematical equation images, segmenting characters, predicting equations, and solving them.",
@@ -71,14 +75,8 @@ demo = gr.Blocks()
 with demo:
     gr.Markdown("# MathGPT Backend API is Running!")
     gr.Markdown("Please visit the main interface at `/` to use the application.")
-    
     # Dummy GPU trigger to bypass ZeroGPU strict requirements
     btn = gr.Button("Dummy GPU Trigger", visible=False)
-    
-    @spaces.GPU
-    def dummy_gpu_trigger():
-        return "GPU Trick!"
-        
     btn.click(fn=dummy_gpu_trigger, inputs=[], outputs=[])
 
 app = gr.mount_gradio_app(app, demo, path="/gradio")
