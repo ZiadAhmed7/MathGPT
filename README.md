@@ -1,3 +1,13 @@
+---
+title: MathGPT
+emoji: 🧮
+colorFrom: blue
+colorTo: indigo
+sdk: gradio
+app_file: app.py
+pinned: false
+---
+
 # MathGPT
 
 MathGPT is a clean, modular, environment-portable AI system capable of translating handwritten mathematical equations into solved, explainable digital formats.
