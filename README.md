@@ -3,7 +3,7 @@ title: MathGPT
 emoji: 🧮
 colorFrom: blue
 colorTo: indigo
-sdk: gradio
+sdk: docker
 app_file: app.py
 pinned: false
 hardware: cpu-basic

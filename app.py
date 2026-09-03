@@ -4,12 +4,7 @@ from fastapi.responses import JSONResponse
 import cv2
 import numpy as np
 import gradio as gr
-import spaces
 from src.pipeline.run_pipeline import run_pipeline
-
-@spaces.GPU
-def dummy_gpu_trigger():
-    return "GPU Trick!"
 
 app = FastAPI(
     title="MathGPT Backend API",
@@ -75,10 +70,5 @@ demo = gr.Blocks()
 with demo:
     gr.Markdown("# MathGPT Backend API is Running!")
     gr.Markdown("Please visit the main interface at `/` to use the application.")
-    # Dummy GPU trigger to bypass ZeroGPU strict requirements
-    btn = gr.Button("Dummy GPU Trigger", visible=False)
-    btn.click(fn=dummy_gpu_trigger, inputs=[], outputs=[])
 
 app = gr.mount_gradio_app(app, demo, path="/gradio")
-
-
