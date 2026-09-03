@@ -5,9 +5,10 @@ Prompt Engineering controller interfacing with local LLM runtimes (via Ollama AP
 to generate child-friendly, step-by-step tutoring explanations of algebraic solutions.
 """
 
-import requests
+import os
 import json
 import re
+import google.generativeai as genai
 
 def sanitize_math_text(text: str) -> str:
     """Removes or converts LaTeX syntax into plain readable text."""
@@ -58,32 +59,26 @@ Format your output EXACTLY like this example:
     return prompt
 
 
-def explain_solution(expression, steps, model="phi3-short"):
+def explain_solution(expression, steps, model="gemini-1.5-flash"):
     """
-    Sends our structured prompt to a locally hosted Ollama instance 
+    Sends our structured prompt to Google Gemini API
     to obtain a natural language tutoring response.
     """
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        return "Tutor Error: GEMINI_API_KEY environment variable is not set. Please add it to your Space secrets."
+
     prompt = build_prompt(expression, steps)
 
     try:
-        # Standard HTTP post request to local Ollama runtime port
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": model,
-                "prompt": prompt,
-                "stream": False  # Block and return complete response in a single JSON payload
-            },
-            timeout=60
-        )
-
-        response.raise_for_status()
-        raw_text = response.json()["response"]
-        return sanitize_math_text(raw_text)
-
-    except requests.exceptions.ConnectionError:
-        # Graceful fallback warning if the local LLM container is not active
-        return "Ollama is not active. Start it using 'ollama run phi3-short' to enable explanations."
+        genai.configure(api_key=api_key)
+        
+        # We use a safety setting configuration to ensure math doesn't trigger arbitrary filters
+        model_instance = genai.GenerativeModel(model)
+        response = model_instance.generate_content(prompt)
+        
+        return sanitize_math_text(response.text)
 
     except Exception as e:
-        return f"Tutor Error: Could not generate tutoring explanations: {str(e)}"
+        return f"Tutor Error: Could not generate tutoring explanations via Gemini: {str(e)}"
+

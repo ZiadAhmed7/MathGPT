@@ -1,5 +1,5 @@
 /**
- * Local bridge to the Python run_pipeline — no HTTP.
+ * Local bridge to the Python run_pipeline or web HTTP API.
  */
 
 function getApi() {
@@ -17,6 +17,12 @@ export function waitForBridge(timeoutMs = 15000) {
       return;
     }
 
+    // If not in pywebview, assume we're in the web and the API is ready
+    if (typeof window !== 'undefined' && !window.pywebview) {
+        resolve("web");
+        return;
+    }
+
     const started = Date.now();
     const tick = () => {
       const current = getApi();
@@ -25,11 +31,7 @@ export function waitForBridge(timeoutMs = 15000) {
         return;
       }
       if (Date.now() - started > timeoutMs) {
-        reject(
-          new Error(
-            'Python bridge not available. Start the app with: python run_ui.py',
-          ),
-        );
+        resolve("web"); // Fallback to web after timeout
         return;
       }
       requestAnimationFrame(tick);
@@ -43,18 +45,40 @@ export async function runPipelineFromImageDataUrl(
   { includeDebug = false, source = 'upload' } = {},
 ) {
   const api = await waitForBridge();
-  return api.run_pipeline_from_base64(dataUrl, includeDebug, source);
+  if (api !== "web") {
+    return api.run_pipeline_from_base64(dataUrl, includeDebug, source);
+  }
+
+  // Web Fallback (FastAPI)
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  const formData = new FormData();
+  formData.append("file", blob, "image.png");
+
+  const response = await fetch("/predict", {
+    method: "POST",
+    body: formData
+  });
+  return response.json();
 }
 
 export async function previewCameraPreprocess(dataUrl) {
   const api = await waitForBridge();
-  return api.preview_camera_preprocess(dataUrl);
+  if (api !== "web") {
+    return api.preview_camera_preprocess(dataUrl);
+  }
+  // Not implemented in web API yet
+  return { status: "error", error: "Not implemented in web mode." };
 }
 
 export async function pingBridge() {
   try {
     const api = await waitForBridge(3000);
-    return api.ping();
+    if (api !== "web") {
+      return api.ping();
+    }
+    const res = await fetch("/");
+    return { ok: res.ok, bridge: "web" };
   } catch {
     return { ok: false, bridge: null };
   }
