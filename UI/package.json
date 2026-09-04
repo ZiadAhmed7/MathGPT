@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@gradio/client": "^2.5.1",
     "katex": "^0.16.22",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",

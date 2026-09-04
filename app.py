@@ -1,74 +1,38 @@
-from fastapi import FastAPI, File, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+import gradio as gr
+import spaces
 import cv2
 import numpy as np
-import gradio as gr
 from src.pipeline.run_pipeline import run_pipeline
 
-app = FastAPI(
-    title="MathGPT Backend API",
-    description="Backend API for processing mathematical equation images, segmenting characters, predicting equations, and solving them.",
-    version="1.0.0"
-)
-
-# Enable CORS for the UI team so they can call it from any local dev server
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
-    allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
-)
-
-@app.get("/health")
-def read_root():
-    return {"message": "MathGPT API is running. Send a POST request to /predict with an image."}
-
-@app.post("/predict")
-async def predict_equation(file: UploadFile = File(...)):
+@spaces.GPU
+def predict_equation(image_numpy):
     """
-    Accepts an uploaded image file (PNG/JPEG) of an equation.
-    Runs the full MathGPT pipeline and returns the recognized expression, solution, and bounding boxes.
+    Core backend logic wrapped in @spaces.GPU for Hugging Face ZeroGPU.
+    Accepts an image and returns a JSON dictionary.
     """
+    if image_numpy is None:
+        return {"status": "error", "error": "No image provided."}
+        
     try:
-        # Read the uploaded file into memory
-        contents = await file.read()
+        # The image comes in as RGB from Gradio, OpenCV pipeline expects BGR
+        image_bgr = cv2.cvtColor(image_numpy, cv2.COLOR_RGB2BGR)
         
-        # Convert the bytes to an OpenCV image
-        nparr = np.frombuffer(contents, np.uint8)
-        image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        # Run the MathGPT pipeline
+        result = run_pipeline(image_bgr)
         
-        if image is None:
-            return JSONResponse(
-                status_code=400,
-                content={"status": "error", "error": "Invalid image file uploaded."}
-            )
-
-        # Run the full pipeline
-        result = run_pipeline(image)
-        
-        # Return the pipeline output
-        return JSONResponse(content=result)
-        
+        return result
     except Exception as e:
-        return JSONResponse(
-            status_code=500,
-            content={"status": "error", "error": str(e)}
-        )
+        return {"status": "error", "error": str(e)}
 
-import os
-from fastapi.staticfiles import StaticFiles
+# Create the Gradio interface
+# This automatically exposes an API at `/api/predict` that the React frontend will call.
+demo = gr.Interface(
+    fn=predict_equation,
+    inputs=gr.Image(type="numpy"),
+    outputs=gr.JSON(),
+    title="MathGPT Backend API",
+    description="This is the ZeroGPU backend API. It is designed to be called by the MathGPT React frontend on Vercel."
+)
 
-ui_dist = os.path.join(os.path.dirname(__file__), "UI", "dist")
-if os.path.exists(ui_dist):
-    app.mount("/", StaticFiles(directory=ui_dist, html=True), name="ui")
-
-# Hugging Face Spaces requires a Gradio app to be the entrypoint.
-# We mount a dummy Gradio app onto our FastAPI app.
-demo = gr.Blocks()
-with demo:
-    gr.Markdown("# MathGPT Backend API is Running!")
-    gr.Markdown("Please visit the main interface at `/` to use the application.")
-
-app = gr.mount_gradio_app(app, demo, path="/gradio")
+if __name__ == "__main__":
+    demo.launch()

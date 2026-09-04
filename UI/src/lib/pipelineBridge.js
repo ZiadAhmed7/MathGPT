@@ -40,6 +40,8 @@ export function waitForBridge(timeoutMs = 15000) {
   });
 }
 
+import { client } from "@gradio/client";
+
 export async function runPipelineFromImageDataUrl(
   dataUrl,
   { includeDebug = false, source = 'upload' } = {},
@@ -49,17 +51,26 @@ export async function runPipelineFromImageDataUrl(
     return api.run_pipeline_from_base64(dataUrl, includeDebug, source);
   }
 
-  // Web Fallback (FastAPI)
-  const res = await fetch(dataUrl);
-  const blob = await res.blob();
-  const formData = new FormData();
-  formData.append("file", blob, "image.png");
-
-  const response = await fetch("/predict", {
-    method: "POST",
-    body: formData
-  });
-  return response.json();
+  // Web Fallback (Hugging Face Gradio API)
+  try {
+    // Connect to the Hugging Face ZeroGPU Space
+    const app = await client("Zseven7/MathGPT");
+    
+    // Fetch the dataUrl and convert to Blob so Gradio accepts it as an image
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    
+    // Call the /predict endpoint on the Gradio API
+    const result = await app.predict("/predict", [
+        blob,
+    ]);
+    
+    // Gradio returns the output in result.data[0]
+    return result.data[0];
+  } catch (error) {
+    console.error("Failed to connect to Hugging Face API:", error);
+    return { status: "error", error: "Failed to connect to AI backend." };
+  }
 }
 
 export async function previewCameraPreprocess(dataUrl) {
