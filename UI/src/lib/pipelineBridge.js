@@ -60,8 +60,8 @@ export async function runPipelineFromImageDataUrl(
     const res = await fetch(dataUrl);
     const blob = await res.blob();
     
-    // Call the /predict endpoint on the Gradio API
-    const result = await app.predict("/predict", [
+    // Call the /predict_equation endpoint on the Gradio API
+    const result = await app.predict("/predict_equation", [
         blob,
     ]);
     
